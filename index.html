@@ -1,0 +1,433 @@
+<script type="text/javascript">
+	atOptions = {
+		'key' : 'b03047b709faa6c16acf6832516c5ecb',
+		'format' : 'iframe',
+		'height' : 60,
+		'width' : 468,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/b03047b709faa6c16acf6832516c5ecb/invoke.js"></script>
+
+
+
+<script type="text/javascript">
+	atOptions = {
+		'key' : '223564e20bb8ad7904cd233b559036dd',
+		'format' : 'iframe',
+		'height' : 50,
+		'width' : 320,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/223564e20bb8ad7904cd233b559036dd/invoke.js"></script>
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BRICKS and BALL - Fullscreen</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+      font-family: sans-serif;
+      color: white;
+      text-align: center;
+    }
+
+    /* Splash Screen */
+    #splashScreen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      animation: fadeOut 1s ease-out forwards;
+      animation-delay: 2.5s;
+    }
+
+    #splashScreen img {
+      width: 180px;
+      opacity: 0;
+      transform: scale(0.8);
+      animation: fadeInZoom 2s ease-out forwards;
+    }
+
+    @keyframes fadeInZoom {
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes fadeOut {
+      to {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+
+    canvas {
+      display: none;
+      background: linear-gradient(to bottom, #000000cc, #03032bcc);
+      border-top: 3px solid #0f0;
+      touch-action: none;
+    }
+
+    #score, #level {
+      font-size: 20px;
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 10px;
+    }
+
+    #level {
+      left: auto;
+      right: 10px;
+    }
+
+    #mainMenu {
+      display: none;
+      margin-top: 80px;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    #gameTitle {
+      font-size: 48px;
+      font-weight: bold;
+      color: #0f0;
+      text-shadow: 0 0 10px #0f0, 0 0 20px #0f0;
+      margin-bottom: 20px;
+    }
+
+    .menu-btn {
+      font-size: 22px;
+      padding: 12px 30px;
+      margin: 10px;
+      background: #0f0;
+      color: #111;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #highScoreText {
+      font-size: 20px;
+      margin-top: 15px;
+      color: #0f0;
+    }
+
+    #overlayUI {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    #gameOver {
+      font-size: 40px;
+      font-weight: bold;
+      color: #ffffff;
+      text-shadow: 2px 2px 8px #0f0, 0 0 10px #00f;
+      margin-bottom: 20px;
+    }
+
+    #overlayUI button {
+      margin: 10px 0;
+      font-size: 18px;
+      padding: 10px 24px;
+      background-color: #0f0;
+      color: #111;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Splash Screen -->
+<div id="splashScreen">
+  <img src="logo.png" alt="Game Logo">
+</div>
+
+<!-- Main Menu -->
+<div id="mainMenu">
+  <div id="gameTitle">BRICKS AND BALL </div>
+  <button class="menu-btn" onclick="startGame()">Start Game</button>
+  <button class="menu-btn" onclick="showHighScore()">High Score</button>
+  <button class="menu-btn" onclick="exitGame()">Exit</button>
+  <div id="highScoreText"></div>
+</div>
+
+<div id="score">Score: 0</div>
+<div id="level">Level: 1</div>
+<canvas id="gameCanvas"></canvas>
+
+<div id="overlayUI">
+  <div id="gameOver">Game Over!</div>
+  <button onclick="startGame()">Restart</button>
+  <button onclick="showMenu()">Main Menu</button>
+</div>
+
+<audio id="hitSound" src="hit.mp3"></audio>
+<audio id="bgMusic" src="background.mp3" loop></audio>
+
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const hitSound = document.getElementById('hitSound');
+  const bgMusic = document.getElementById('bgMusic');
+  const overlayUI = document.getElementById('overlayUI');
+  const scoreEl = document.getElementById('score');
+  const levelEl = document.getElementById('level');
+  const highScoreText = document.getElementById('highScoreText');
+  const mainMenu = document.getElementById('mainMenu');
+
+  let score = 0, level = 1, bricks = [], balls = [];
+  let ballRadius = 5, isDragging = false;
+  let angle = Math.PI / 4, isGameOver = false;
+  let totalBalls = 10, pendingBalls = 0;
+  let animationId, ballSpeed = 6.75;
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function startGame() {
+    mainMenu.style.display = 'none';
+    scoreEl.style.display = 'block';
+    levelEl.style.display = 'block';
+    canvas.style.display = 'block';
+    overlayUI.style.display = 'none';
+    highScoreText.innerText = "";
+
+    score = 0;
+    level = 1;
+    ballSpeed = 6.75;
+    bricks = [];
+    balls = [];
+    isGameOver = false;
+    totalBalls = 10;
+    pendingBalls = 0;
+
+    createBricks();
+    shootBalls();
+    gameLoop();
+    bgMusic.play();
+  }
+
+  function showHighScore() {
+    const hs = localStorage.getItem('highScore') || 0;
+    highScoreText.innerText = `High Score: ${hs}`;
+  }
+
+  function exitGame() {
+    alert("Close the tab manually.");
+  }
+
+  function showMenu() {
+    mainMenu.style.display = 'flex';
+    scoreEl.style.display = 'none';
+    levelEl.style.display = 'none';
+    canvas.style.display = 'none';
+    overlayUI.style.display = 'none';
+    cancelAnimationFrame(animationId);
+    bgMusic.pause();
+    bgMusic.currentTime = 0;
+  }
+
+  function createBricks() {
+    const row = [];
+    const brickWidth = canvas.width / 10 - 5;
+    for (let i = 0; i < 10; i++) {
+      row.push({ x: i * (brickWidth + 5), y: 60, w: brickWidth, h: 25, hits: Math.floor(Math.random() * 10 + level) });
+    }
+    bricks.push(...row);
+  }
+
+  function drawBricks() {
+    for (let b of bricks) {
+      ctx.fillStyle = `hsl(${b.hits * 15}, 100%, 60%)`;
+      ctx.shadowColor = 'white';
+      ctx.shadowBlur = 10;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#000';
+      ctx.fillText(b.hits, b.x + b.w / 2 - 5, b.y + b.h / 2 + 4);
+    }
+  }
+
+  function moveBricksDown() {
+    for (let b of bricks) b.y += 30;
+  }
+
+  function drawBall(ball) {
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ballRadius, 0, Math.PI * 2);
+    ctx.fillStyle = 'lime';
+    ctx.fill();
+    ctx.closePath();
+  }
+
+  function updateBalls() {
+    for (let ball of balls) {
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+      if (ball.x < ballRadius || ball.x > canvas.width - ballRadius) ball.dx *= -1;
+      if (ball.y < ballRadius) ball.dy *= -1;
+      for (let i = bricks.length - 1; i >= 0; i--) {
+        const b = bricks[i];
+        if (ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) {
+          b.hits--;
+          if (b.hits <= 0) bricks.splice(i, 1);
+          ball.dy *= -1;
+          score++;
+          pendingBalls++;
+          hitSound.currentTime = 0;
+          hitSound.play();
+          break;
+        }
+      }
+      if (ball.y > canvas.height) balls.splice(balls.indexOf(ball), 1);
+    }
+
+    if (balls.length === 0 && !isGameOver) {
+      level++;
+      ballSpeed += 0.3;
+      createBricks();
+      moveBricksDown();
+      if (bricks.some(b => b.y + b.h >= canvas.height - 10)) {
+        isGameOver = true;
+        overlayUI.style.display = 'flex';
+        saveHighScore();
+        return;
+      }
+      shootBalls(pendingBalls);
+      pendingBalls = 0;
+    }
+  }
+
+  function drawAimLine() {
+    ctx.beginPath();
+    ctx.moveTo(canvas.width / 2, canvas.height - 100);
+    ctx.lineTo(canvas.width / 2 + 100 * Math.cos(angle), canvas.height - 100 - 100 * Math.sin(angle));
+    ctx.strokeStyle = 'white';
+    ctx.stroke();
+  }
+
+  function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBricks();
+    balls.forEach(drawBall);
+    updateBalls();
+    if (isDragging) drawAimLine();
+    scoreEl.innerText = `Score: ${score}`;
+    levelEl.innerText = `Level: ${level}`;
+    if (!isGameOver) animationId = requestAnimationFrame(gameLoop);
+  }
+
+  function shootBalls(count = totalBalls) {
+    balls = [];
+    for (let i = 0; i < count; i++) {
+      balls.push({
+        x: canvas.width / 2,
+        y: canvas.height - 100,
+        dx: ballSpeed * Math.cos(angle),
+        dy: -ballSpeed * Math.sin(angle)
+      });
+    }
+  }
+
+  function saveHighScore() {
+    const high = localStorage.getItem('highScore') || 0;
+    if (score > high) localStorage.setItem('highScore', score);
+  }
+
+  canvas.addEventListener('mousedown', () => {
+    if (isGameOver) return;
+    isDragging = true;
+  });
+  canvas.addEventListener('mouseup', e => {
+    if (isGameOver) return;
+    isDragging = false;
+    const dx = e.offsetX - canvas.width / 2;
+    const dy = canvas.height - 100 - e.offsetY;
+    angle = Math.atan2(dy, dx);
+    shootBalls();
+  });
+  canvas.addEventListener('touchstart', () => {
+    if (isGameOver) return;
+    isDragging = true;
+  });
+  canvas.addEventListener('touchend', e => {
+    if (isGameOver) return;
+    isDragging = false;
+    const rect = canvas.getBoundingClientRect();
+    const touch = e.changedTouches[0];
+    const offsetX = touch.clientX - rect.left;
+    const offsetY = touch.clientY - rect.top;
+    const dx = offsetX - canvas.width / 2;
+    const dy = canvas.height - 100 - offsetY;
+    angle = Math.atan2(dy, dx);
+    shootBalls();
+  });
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('splashScreen').style.display = 'none';
+      mainMenu.style.display = 'flex';
+    }, 3000);
+  });
+</script>
+
+</body>
+</html>  
+
+
+
+<script type="text/javascript">
+	atOptions = {
+		'key' : 'b03047b709faa6c16acf6832516c5ecb',
+		'format' : 'iframe',
+		'height' : 60,
+		'width' : 468,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/b03047b709faa6c16acf6832516c5ecb/invoke.js"></script>B
+
+
+<script type="text/javascript">
+	atOptions = {
+		'key' : '223564e20bb8ad7904cd233b559036dd',
+		'format' : 'iframe',
+		'height' : 50,
+		'width' : 320,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/223564e20bb8ad7904cd233b559036dd/invoke.js"></script>
